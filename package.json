@@ -1,0 +1,11 @@
+{
+  "name": "weather-flight",
+  "version": "1.0.0",
+  "description": "지적장애 특수학급 학생을 위한 실제 항공 기상 반영 3D 비행 체험 웹앱",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
