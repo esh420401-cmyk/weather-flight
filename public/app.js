@@ -1,6 +1,7 @@
 import { REGIONS } from './regions.js';
 import { fetchMetar, toSceneWeather } from './weather.js';
 import { startAudio, setRainVolume, setEngineActive, toggleMute } from './audio.js';
+import { speak, stopSpeaking } from './voice.js';
 import { createFlightScene } from './scene.js';
 
 const screens = {
@@ -12,6 +13,11 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.remove('active'));
   screens[name].classList.add('active');
+  if (name === 'select') {
+    speak('어디로 날아갈까요?');
+  } else if (name === 'flight') {
+    stopSpeaking();
+  }
 }
 
 // 지역 선택 타일 생성
@@ -24,10 +30,53 @@ REGIONS.forEach((region) => {
     <span class="region-emoji">${region.emoji}</span>
     <span class="region-name">${region.name}</span>
   `;
-  btn.addEventListener('click', () => selectRegion(region));
+  btn.addEventListener('click', () => {
+    speak(region.name);
+    selectRegion(region);
+  });
   regionGrid.appendChild(btn);
   regionButtons.push(btn);
 });
+
+// 난이도: 쉬움(자유 비행) / 보통(활주로 따라가기 + 과학 교과 연계 설명 카드)
+let difficulty = 'easy';
+const difficultyButtons = Array.from(document.querySelectorAll('.difficulty-btn'));
+difficultyButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    difficulty = btn.dataset.level;
+    difficultyButtons.forEach((b) => b.classList.toggle('active', b === btn));
+    if (scene) scene.setDifficulty(difficulty);
+  });
+});
+
+// 과학 교과(날씨·계절·하늘) 연계 — "보통" 난이도에서 실제 날씨에 맞는 한 줄 설명을 보여주고 읽어줌
+function getScienceFact(weather) {
+  if (weather.rain) return { icon: '🌧️', text: '비가 오면 땅이 촉촉해져요. 우산이 필요해요!' };
+  if (weather.snow) return { icon: '❄️', text: '눈이 오면 세상이 하얘져요. 추운 겨울에 내려요.' };
+  if (weather.fog > 0.6) return { icon: '🌫️', text: '안개가 끼면 멀리 있는 게 잘 안 보여요.' };
+  if (Math.max(weather.windKt, weather.gustKt) > 20) return { icon: '💨', text: '바람이 세게 불면 비행기가 흔들려요.' };
+  if (weather.level >= 3) return { icon: '☁️', text: '구름이 많으면 해님이 구름 뒤에 숨어요.' };
+  if (weather.level >= 1) return { icon: '⛅', text: '구름이 조금 있어도 해님이 잘 보여요.' };
+  return { icon: '☀️', text: '맑은 날에는 하늘이 파랗고 해님이 쨍쨍해요.' };
+}
+
+const factCardEl = document.getElementById('fact-card');
+let factTimer = null;
+
+function hideFactCard() {
+  clearTimeout(factTimer);
+  factCardEl.classList.remove('show');
+}
+
+function showFactCard(weather) {
+  const fact = getScienceFact(weather);
+  document.getElementById('fact-icon').textContent = fact.icon;
+  document.getElementById('fact-text').textContent = fact.text;
+  factCardEl.classList.add('show');
+  speak(fact.text);
+  clearTimeout(factTimer);
+  factTimer = setTimeout(hideFactCard, 6000);
+}
 
 let scene = null;
 const canvas = document.getElementById('sky-canvas');
@@ -52,6 +101,7 @@ async function selectRegion(region) {
     scene = createFlightScene(canvas, navCanvas);
     scene.setViewMode(viewMode);
   }
+  scene.setDifficulty(difficulty);
   scene.resetFlight();
   scene.applyWeather(weather);
   setRainVolume(weather.rain);
@@ -65,6 +115,12 @@ async function selectRegion(region) {
   scene.resize();
   scene.start();
   regionButtons.forEach((b) => (b.disabled = false));
+
+  // "보통" 난이도에서만 비행이 시작되고 잠시 뒤 지금 날씨에 맞는 과학 설명 카드를 보여줌
+  hideFactCard();
+  if (difficulty === 'normal') {
+    factTimer = setTimeout(() => showFactCard(weather), 2500);
+  }
 }
 
 // 뒤로가기 (비행 화면, 로딩 화면 공통)
@@ -75,16 +131,22 @@ function goBackToSelect() {
   setRainVolume(false);
   regionButtons.forEach((b) => (b.disabled = false));
   releaseAllDirs();
+  hideFactCard();
   showScreen('select');
 }
 document.getElementById('btn-back').addEventListener('click', goBackToSelect);
 document.getElementById('btn-loading-back').addEventListener('click', goBackToSelect);
 
-// 소리 on/off
+// 소리 on/off — 비행 화면과 지역 선택 화면 버튼이 같은 상태를 공유 (음성 안내도 같이 꺼짐)
 const muteBtn = document.getElementById('btn-mute');
-muteBtn.addEventListener('click', () => {
-  const muted = toggleMute();
-  muteBtn.textContent = muted ? '🔇' : '🔊';
+const muteBtnSelect = document.getElementById('btn-mute-select');
+function setMuteIcons(muted) {
+  const icon = muted ? '🔇' : '🔊';
+  muteBtn.textContent = icon;
+  muteBtnSelect.textContent = icon;
+}
+[muteBtn, muteBtnSelect].forEach((btn) => {
+  btn.addEventListener('click', () => setMuteIcons(toggleMute()));
 });
 
 // 시점 전환: 1인칭(조종석 안) <-> 3인칭(비행기를 밖에서 보기)

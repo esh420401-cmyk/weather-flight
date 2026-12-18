@@ -13,7 +13,7 @@ function ensureContext() {
   if (ctx) return;
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   masterGain = ctx.createGain();
-  masterGain.gain.value = 0.5;
+  masterGain.gain.value = muted ? 0 : 0.5; // 오디오 켜기 전에 이미 음소거를 눌러놨을 수도 있으니 반영
   masterGain.connect(ctx.destination);
 
   // 엔진 허밍: 저주파 오실레이터 두 개를 살짝 겹쳐서 단조롭지 않게

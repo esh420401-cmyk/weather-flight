@@ -362,7 +362,13 @@ export function createFlightScene(canvas, navCanvas) {
     bank: 0,
     forwardSpeed: 55,
     viewMode: 'first',
+    difficulty: 'easy',
   };
+
+  function setDifficulty(level) {
+    state.difficulty = level === 'normal' ? 'normal' : 'easy';
+    pathGroup.visible = state.difficulty === 'normal';
+  }
 
   function applyWeather(weather) {
     state.weather = weather;
@@ -560,19 +566,22 @@ export function createFlightScene(canvas, navCanvas) {
       pos.needsUpdate = true;
     }
 
-    // 활주로를 잘 따라가고 있으면 일정 구간마다 조용히 확인해서 칭찬 효과음 — 벗어나 있으면 그냥 조용히 넘어감(벌칙 없음)
-    const sPlane = spawnPos.z - planeRig.position.z;
-    while (sPlane > nextMilestoneS) {
-      const target = pathPoint(spawnPos, nextMilestoneS);
-      if (target.distanceTo(planeRig.position) < PATH_RADIUS * 7) {
-        playChime();
+    // 활주로는 "보통" 난이도에서만 등장 — 쉬움은 복잡한 목표 없이 자유 비행만
+    if (state.difficulty === 'normal') {
+      // 활주로를 잘 따라가고 있으면 일정 구간마다 조용히 확인해서 칭찬 효과음 — 벗어나 있으면 그냥 조용히 넘어감(벌칙 없음)
+      const sPlane = spawnPos.z - planeRig.position.z;
+      while (sPlane > nextMilestoneS) {
+        const target = pathPoint(spawnPos, nextMilestoneS);
+        if (target.distanceTo(planeRig.position) < PATH_RADIUS * 7) {
+          playChime();
+        }
+        nextMilestoneS += PATH_MILESTONE_SPACING;
       }
-      nextMilestoneS += PATH_MILESTONE_SPACING;
+      // 길 전체를 살짝 숨쉬듯 반짝이게(번쩍임 없는 느린 맥동) — 튜브는 좌표가 통째로 구워져 있어 scale 대신 투명도로만 표현
+      const breathe = Math.sin(t * 1.1) * 0.06;
+      pathCore.material.opacity = 0.92 + breathe;
+      pathGlow.material.opacity = 0.22 + breathe * 0.4;
     }
-    // 길 전체를 살짝 숨쉬듯 반짝이게(번쩍임 없는 느린 맥동) — 튜브는 좌표가 통째로 구워져 있어 scale 대신 투명도로만 표현
-    const breathe = Math.sin(t * 1.1) * 0.06;
-    pathCore.material.opacity = 0.92 + breathe;
-    pathGlow.material.opacity = 0.22 + breathe * 0.4;
 
     // 카메라: 1인칭이면 비행기와 완전히 같은 시점, 3인칭이면 뒤쪽에서 부드럽게 따라감
     if (state.viewMode === 'first') {
@@ -643,5 +652,5 @@ export function createFlightScene(canvas, navCanvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { applyWeather, setSteer, start, stop, resize, resetFlight, setViewMode };
+  return { applyWeather, setSteer, start, stop, resize, resetFlight, setViewMode, setDifficulty };
 }

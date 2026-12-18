@@ -17,7 +17,20 @@
 
   <!-- 1. 지역 선택 화면 -->
   <section id="screen-select" class="screen active">
+    <button id="btn-mute-select" class="icon-btn top-right" aria-label="소리 켜기/끄기">🔊</button>
     <h1 class="title">✈️ 어디로 날아갈까요?</h1>
+
+    <div class="difficulty-row" role="group" aria-label="난이도 선택">
+      <button class="difficulty-btn active" data-level="easy" type="button">
+        <span class="difficulty-emoji">🐣</span>
+        <span class="difficulty-name">쉬움</span>
+      </button>
+      <button class="difficulty-btn" data-level="normal" type="button">
+        <span class="difficulty-emoji">🚀</span>
+        <span class="difficulty-name">보통</span>
+      </button>
+    </div>
+
     <div id="region-grid" class="region-grid"></div>
   </section>
 
@@ -140,6 +153,11 @@
     <div id="weather-badge" class="weather-badge">
       <span id="weather-icon">☀️</span>
       <span id="weather-label">맑음</span>
+    </div>
+
+    <div id="fact-card" class="fact-card" aria-hidden="true">
+      <span id="fact-icon" class="fact-icon">☀️</span>
+      <p id="fact-text" class="fact-text"></p>
     </div>
 
     <button id="btn-back" class="icon-btn top-left" aria-label="뒤로가기">🏠</button>
