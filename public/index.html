@@ -41,6 +41,32 @@
     <p class="loading-text">하늘을 준비하고 있어요...</p>
   </section>
 
+  <!-- 2.5. 기후/날씨 브리핑 화면 -->
+  <section id="screen-brief" class="screen">
+    <button id="btn-brief-back" class="icon-btn top-left" aria-label="뒤로가기">🏠</button>
+    <div class="brief-card">
+      <div class="brief-header">
+        <span id="brief-region-emoji" class="brief-region-emoji"></span>
+        <span id="brief-region-name" class="brief-region-name"></span>
+      </div>
+
+      <div class="brief-section">
+        <span id="brief-climate-tag" class="brief-tag"></span>
+        <p id="brief-climate-text" class="brief-text"></p>
+      </div>
+
+      <div class="brief-section brief-weather">
+        <span id="brief-weather-icon" class="brief-weather-icon"></span>
+        <div>
+          <p id="brief-weather-label" class="brief-weather-label"></p>
+          <p id="brief-weather-fact" class="brief-text"></p>
+        </div>
+      </div>
+
+      <button id="btn-go-fly" class="go-fly-btn" type="button">🛫 출발!</button>
+    </div>
+  </section>
+
   <!-- 3. 비행 화면 -->
   <section id="screen-flight" class="screen">
     <canvas id="sky-canvas"></canvas>

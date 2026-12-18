@@ -7,6 +7,7 @@ import { createFlightScene } from './scene.js';
 const screens = {
   select: document.getElementById('screen-select'),
   loading: document.getElementById('screen-loading'),
+  brief: document.getElementById('screen-brief'),
   flight: document.getElementById('screen-flight'),
 };
 
@@ -85,6 +86,8 @@ const navCanvas = document.getElementById('nav-canvas');
 // 지역을 고를 때마다 값이 바뀌어, 로딩 도중 뒤로 나가거나 다른 지역을 눌러도
 // 뒤늦게 도착한 이전 요청이 화면을 덮어쓰지 않게 막아준다.
 let requestToken = 0;
+let pendingRegion = null;
+let pendingWeather = null;
 
 async function selectRegion(region) {
   const myToken = ++requestToken;
@@ -104,6 +107,33 @@ async function selectRegion(region) {
   scene.setDifficulty(difficulty);
   scene.resetFlight();
   scene.applyWeather(weather);
+
+  showBrief(region, weather);
+  regionButtons.forEach((b) => (b.disabled = false));
+}
+
+// 비행 전 브리핑: 그 지역의 기후 특징 + 오늘 실제 날씨를 보여주고 읽어준 뒤, 학생이 버튼을 눌러야 비행이 시작됨.
+function showBrief(region, weather) {
+  pendingRegion = region;
+  pendingWeather = weather;
+
+  document.getElementById('brief-region-emoji').textContent = region.emoji;
+  document.getElementById('brief-region-name').textContent = region.name;
+  document.getElementById('brief-climate-tag').textContent = region.climate.tag;
+  document.getElementById('brief-climate-text').textContent = region.climate.text;
+  document.getElementById('brief-weather-icon').textContent = weather.icon;
+  document.getElementById('brief-weather-label').textContent = `오늘 날씨: ${weather.label}`;
+  const fact = getScienceFact(weather);
+  document.getElementById('brief-weather-fact').textContent = fact.text;
+
+  showScreen('brief');
+  speak(`${region.name}. ${region.climate.text} 오늘 날씨는 ${weather.label}. ${fact.text}`);
+}
+
+document.getElementById('btn-go-fly').addEventListener('click', () => {
+  if (!pendingWeather) return;
+  const weather = pendingWeather;
+
   setRainVolume(weather.rain);
   setEngineActive(true);
 
@@ -114,16 +144,15 @@ async function selectRegion(region) {
   showScreen('flight');
   scene.resize();
   scene.start();
-  regionButtons.forEach((b) => (b.disabled = false));
 
   // "보통" 난이도에서만 비행이 시작되고 잠시 뒤 지금 날씨에 맞는 과학 설명 카드를 보여줌
   hideFactCard();
   if (difficulty === 'normal') {
     factTimer = setTimeout(() => showFactCard(weather), 2500);
   }
-}
+});
 
-// 뒤로가기 (비행 화면, 로딩 화면 공통)
+// 뒤로가기 (비행 화면, 로딩 화면, 브리핑 화면 공통)
 function goBackToSelect() {
   requestToken++; // 진행 중이던 METAR 요청을 무효화
   if (scene) scene.stop();
@@ -132,10 +161,13 @@ function goBackToSelect() {
   regionButtons.forEach((b) => (b.disabled = false));
   releaseAllDirs();
   hideFactCard();
+  pendingRegion = null;
+  pendingWeather = null;
   showScreen('select');
 }
 document.getElementById('btn-back').addEventListener('click', goBackToSelect);
 document.getElementById('btn-loading-back').addEventListener('click', goBackToSelect);
+document.getElementById('btn-brief-back').addEventListener('click', goBackToSelect);
 
 // 소리 on/off — 비행 화면과 지역 선택 화면 버튼이 같은 상태를 공유 (음성 안내도 같이 꺼짐)
 const muteBtn = document.getElementById('btn-mute');
