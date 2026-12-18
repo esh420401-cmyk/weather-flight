@@ -201,7 +201,7 @@ document.querySelectorAll('.dpad-btn').forEach((btn) => {
 const activeDirs = { up: false, down: false, left: false, right: false };
 
 function recomputeSteer() {
-  const yaw = (activeDirs.left ? 1 : 0) - (activeDirs.right ? 1 : 0);
+  const yaw = (activeDirs.right ? 1 : 0) - (activeDirs.left ? 1 : 0);
   const pitch = (activeDirs.up ? 1 : 0) - (activeDirs.down ? 1 : 0);
   if (scene) scene.setSteer(yaw, pitch);
 }
